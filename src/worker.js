@@ -106,39 +106,39 @@ const PAGE = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Temp Mail</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f7f7f5;color:#161616;padding-bottom:84px}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0a0a0a;color:#f5f5f2;padding-bottom:84px}
 .wrap{max-width:560px;margin:0 auto;padding:28px 20px}
 .top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px}
 .top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.02em}
-.top span{color:#8a8a84;font-size:13px}
-.card{background:#fff;border:1px solid #e6e6e1;border-radius:16px;padding:22px;margin-bottom:16px}
-.label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8a8a84;margin-bottom:10px}
+.top span{color:#8f8f89;font-size:13px}
+.card{background:#141414;border:1px solid #262626;border-radius:16px;padding:22px;margin-bottom:16px}
+.label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8f8f89;margin-bottom:10px}
 .addr{font-size:clamp(17px,5vw,21px);font-weight:650;word-break:break-all;line-height:1.4;letter-spacing:-.01em}
-.sub{color:#8a8a84;font-size:14px;margin:8px 0 20px}
-.btn{width:100%;background:#161616;color:#fff;border:0;border-radius:12px;padding:15px;font-size:15px;font-weight:600;cursor:pointer;min-height:52px}
+.sub{color:#8f8f89;font-size:14px;margin:8px 0 20px}
+.btn{width:100%;background:#f5f5f2;color:#0a0a0a;border:0;border-radius:12px;padding:15px;font-size:15px;font-weight:600;cursor:pointer;min-height:52px}
 .btn:active{opacity:.85}
-.btn.light{background:#fff;color:#161616;border:1px solid #dddeda}
-.btn.danger{background:#fff;color:#b3261e;border:1px solid #ecd2d0}
-.change{display:block;margin:16px auto 0;background:none;border:0;color:#55554f;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
-.otp{border:1px solid #cfe5d8;background:#f2f8f4;border-radius:12px;padding:16px;text-align:center;margin-top:16px;cursor:pointer}
-.otp .label{color:#3d7a57;margin-bottom:4px}.otp .code{font-size:36px;font-weight:750;letter-spacing:6px;color:#14532d}
+.btn.light{background:#141414;color:#f5f5f2;border:1px solid #333}
+.btn.danger{background:#141414;color:#ff8a80;border:1px solid #4a2622}
+.change{display:block;margin:16px auto 0;background:none;border:0;color:#b5b5ae;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
+.otp{border:1px solid #1f4030;background:#0d1f16;border-radius:12px;padding:16px;text-align:center;margin-top:16px;cursor:pointer}
+.otp .label{color:#5cb887;margin-bottom:4px}.otp .code{font-size:36px;font-weight:750;letter-spacing:6px;color:#7ee2ae}
 h2{margin:0;font-size:17px;font-weight:700}
 .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.badge{background:#f0f0ec;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:#55554f}
-.mail{border-top:1px solid #eeeeea;padding:15px 2px;cursor:pointer}
-.mail b{display:block;font-size:15px;font-weight:600;line-height:1.45}.mail span{color:#8a8a84;font-size:13px}
+.badge{background:#222;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:#b5b5ae}
+.mail{border-top:1px solid #232323;padding:15px 2px;cursor:pointer}
+.mail b{display:block;font-size:15px;font-weight:600;line-height:1.45}.mail span{color:#8f8f89;font-size:13px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1a9e5c;margin-right:8px;vertical-align:2px}
-.empty{text-align:center;padding:36px 10px;color:#8a8a84;font-size:15px;line-height:1.7}
-.body{white-space:pre-wrap;word-break:break-word;background:#f7f7f5;border-radius:12px;padding:14px;font-size:14px;line-height:1.65;margin-top:10px}
-.note{color:#8a8a84;font-size:13px;line-height:1.65}
-input{width:100%;padding:14px;border-radius:12px;border:1px solid #dddeda;background:#fff;color:#161616;font-size:15px;margin-bottom:12px;outline:none}
-input:focus{border-color:#161616}
+.empty{text-align:center;padding:36px 10px;color:#8f8f89;font-size:15px;line-height:1.7}
+.body{white-space:pre-wrap;word-break:break-word;background:#0a0a0a;border-radius:12px;padding:14px;font-size:14px;line-height:1.65;margin-top:10px}
+.note{color:#8f8f89;font-size:13px;line-height:1.65}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #333;background:#0a0a0a;color:#f5f5f2;font-size:15px;margin-bottom:12px;outline:none}
+input:focus{border-color:#f5f5f2}
 .row{display:flex;gap:10px}.row button{flex:1}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #e6e6e1;display:flex;z-index:8}
-.tabs button{flex:1;background:none;border:0;color:#8a8a84;padding:13px 0 17px;font-size:13px;font-weight:600;cursor:pointer}
-.tabs button.on{color:#161616}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(10,10,10,.96);border-top:1px solid #262626;display:flex;z-index:8}
+.tabs button{flex:1;background:none;border:0;color:#8f8f89;padding:13px 0 17px;font-size:13px;font-weight:600;cursor:pointer}
+.tabs button.on{color:#f5f5f2}
 .view{display:none}.view.on{display:block}
-#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-90px);background:#161616;color:#fff;
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-90px);background:#f5f5f2;color:#0a0a0a;
   padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
 #toast.show{transform:translateX(-50%) translateY(0)}
 </style></head><body><div class="wrap">
