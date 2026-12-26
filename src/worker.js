@@ -1,4 +1,4 @@
-// Temp Mail Agent v4 — site + archive
+// Temp Mail Agent v5 — site + archive
 // Inbox GuerrillaMail se banta hai, har mail KV archive me copy hota hai.
 const GM = "https://api.guerrillamail.com/ajax.php";
 
@@ -106,99 +106,92 @@ const PAGE = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Temp Mail</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#232323;color:#fff;padding-bottom:92px}
-.wrap{max-width:560px;margin:0 auto;padding:18px 16px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.top h1{font-size:24px;margin:0;font-weight:800}
-.iconbtn{width:48px;height:48px;border-radius:50%;background:#333;border:0;color:#fff;font-size:20px;cursor:pointer}
-.env{background:linear-gradient(180deg,#3a3a3a,#2c2c2c);border-radius:28px;padding:0 22px 30px;text-align:center;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
-.flap{height:150px;margin:0 -22px;background:linear-gradient(180deg,#404040,#363636);
-  clip-path:polygon(0 0,100% 0,100% 42%,50% 100%,0 42%);display:flex;align-items:flex-start;justify-content:center;padding-top:26px}
-.logo{width:76px;height:76px;border-radius:20px;background:linear-gradient(180deg,#63e6a4,#2fbf71);
-  display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 10px 24px rgba(47,191,113,.4)}
-.addr{font-size:clamp(18px,5.4vw,25px);font-weight:800;word-break:break-all;margin:26px 0 8px;line-height:1.35}
-.sub{color:#a8a8a8;font-size:15px;margin-bottom:24px}
-.copybtn{width:100%;background:#3ecf82;color:#fff;border:0;border-radius:18px;padding:18px;font-size:19px;font-weight:800;cursor:pointer;min-height:60px}
-.copybtn:active{transform:scale(.98)}
-.change{display:block;margin:20px auto 0;background:none;border:0;color:#bdbdbd;font-size:18px;font-weight:700;cursor:pointer}
-.otp{background:#12351f;border:1.5px solid #2e7d4f;color:#b8ffd2;border-radius:18px;padding:16px;text-align:center;margin-top:18px;cursor:pointer}
-.otp .label{font-size:12px;letter-spacing:2px}.otp .code{font-size:40px;font-weight:900;letter-spacing:6px}
-.card{background:#2c2c2c;border-radius:22px;padding:18px;margin-top:18px}
-.card h2{margin:0 0 6px;font-size:19px}
-.note{color:#a8a8a8;font-size:14px;line-height:1.6}
-.mail{border-top:1px solid #3d3d3d;padding:15px 2px;cursor:pointer}
-.mail:first-of-type{border-top:0}
-.mail b{display:block;font-size:16px;line-height:1.4}.mail span{color:#a8a8a8;font-size:13px}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ecf82;margin-right:8px}
-.empty{text-align:center;padding:34px 10px;color:#a8a8a8}
-.empty .big{font-size:54px;display:block;margin-bottom:10px}
-.body{white-space:pre-wrap;word-break:break-word;background:#232323;border-radius:14px;padding:14px;font-size:15px;line-height:1.6;margin-top:10px}
-input{width:100%;padding:15px;border-radius:14px;border:1px solid #444;background:#232323;color:#fff;font-size:16px;margin-bottom:12px}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#f7f7f5;color:#161616;padding-bottom:84px}
+.wrap{max-width:560px;margin:0 auto;padding:28px 20px}
+.top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px}
+.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.02em}
+.top span{color:#8a8a84;font-size:13px}
+.card{background:#fff;border:1px solid #e6e6e1;border-radius:16px;padding:22px;margin-bottom:16px}
+.label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8a8a84;margin-bottom:10px}
+.addr{font-size:clamp(17px,5vw,21px);font-weight:650;word-break:break-all;line-height:1.4;letter-spacing:-.01em}
+.sub{color:#8a8a84;font-size:14px;margin:8px 0 20px}
+.btn{width:100%;background:#161616;color:#fff;border:0;border-radius:12px;padding:15px;font-size:15px;font-weight:600;cursor:pointer;min-height:52px}
+.btn:active{opacity:.85}
+.btn.light{background:#fff;color:#161616;border:1px solid #dddeda}
+.btn.danger{background:#fff;color:#b3261e;border:1px solid #ecd2d0}
+.change{display:block;margin:16px auto 0;background:none;border:0;color:#55554f;font-size:14px;font-weight:600;cursor:pointer;padding:8px}
+.otp{border:1px solid #cfe5d8;background:#f2f8f4;border-radius:12px;padding:16px;text-align:center;margin-top:16px;cursor:pointer}
+.otp .label{color:#3d7a57;margin-bottom:4px}.otp .code{font-size:36px;font-weight:750;letter-spacing:6px;color:#14532d}
+h2{margin:0;font-size:17px;font-weight:700}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.badge{background:#f0f0ec;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:#55554f}
+.mail{border-top:1px solid #eeeeea;padding:15px 2px;cursor:pointer}
+.mail b{display:block;font-size:15px;font-weight:600;line-height:1.45}.mail span{color:#8a8a84;font-size:13px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1a9e5c;margin-right:8px;vertical-align:2px}
+.empty{text-align:center;padding:36px 10px;color:#8a8a84;font-size:15px;line-height:1.7}
+.body{white-space:pre-wrap;word-break:break-word;background:#f7f7f5;border-radius:12px;padding:14px;font-size:14px;line-height:1.65;margin-top:10px}
+.note{color:#8a8a84;font-size:13px;line-height:1.65}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #dddeda;background:#fff;color:#161616;font-size:15px;margin-bottom:12px;outline:none}
+input:focus{border-color:#161616}
 .row{display:flex;gap:10px}.row button{flex:1}
-.btn{background:#3ecf82;color:#fff;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;min-height:52px}
-.btn.ghost{background:#3a3a3a}.btn.danger{background:#4a2430;color:#ffb3c2}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#1c1c1c;border-top:1px solid #333;display:flex;z-index:8}
-.tabs button{flex:1;background:none;border:0;color:#8a8a8a;padding:12px 0 16px;font-size:14px;font-weight:700;cursor:pointer}
-.tabs button .ic{display:block;font-size:24px;margin-bottom:3px}
-.tabs button.on{color:#fff}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid #e6e6e1;display:flex;z-index:8}
+.tabs button{flex:1;background:none;border:0;color:#8a8a84;padding:13px 0 17px;font-size:13px;font-weight:600;cursor:pointer}
+.tabs button.on{color:#161616}
 .view{display:none}.view.on{display:block}
-#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(80px);background:#3ecf82;color:#fff;
-  padding:13px 24px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-90px);background:#161616;color:#fff;
+  padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px;transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
 #toast.show{transform:translateX(-50%) translateY(0)}
-.head{display:flex;justify-content:space-between;align-items:center}
-.badge{background:#3a3a3a;border-radius:999px;padding:4px 13px;font-size:13px;font-weight:700}
 </style></head><body><div class="wrap">
-<div class="top"><button class="iconbtn" id="menuBtn">☰</button><h1>Temp Mail</h1><button class="iconbtn" id="crownBtn">👑</button></div>
+<div class="top"><h1>Temp Mail</h1><span>Testing ke liye</span></div>
 
 <section class="view on" id="view-email">
-<div class="env">
-<div class="flap"><div class="logo">✉️</div></div>
+<div class="card">
+<div class="label">Your temporary email address</div>
 <div class="addr" id="addr">Inbox bana raha hu...</div>
-<div class="sub">Your Temporary Email Address</div>
-<button class="copybtn" id="copyBtn">📋 Copy email</button>
+<div class="sub">Mail archive me save rehta hai, gayab nahi hota.</div>
+<button class="btn" id="copyBtn">Copy email</button>
 <div id="otpBox"></div>
 </div>
-<button class="change" id="changeBtn">🔄 Change</button>
-<p class="note" style="text-align:center;margin-top:22px">Spam aur faltu mail se bacho, asal email saaf rakho.<br>Mail archive me save rehta hai, gayab nahi hota.</p>
+<button class="change" id="changeBtn">Change email</button>
 </section>
 
 <section class="view" id="view-inbox">
-<div class="card" style="margin-top:0">
-<div class="head"><h2>INBOX</h2><span class="badge" id="count">0 mail</span></div>
-<div id="list"><div class="empty"><span class="big">📭</span>Your inbox is empty<br><span class="note">Waiting for incoming emails</span></div></div>
+<div class="card">
+<div class="head"><h2>Inbox</h2><span class="badge" id="count">0 mail</span></div>
+<div id="list"><div class="empty">Your inbox is empty<br>Waiting for incoming emails</div></div>
 </div>
 <div class="card" id="readCard" style="display:none">
-<b id="rSub" style="font-size:18px;line-height:1.4"></b>
+<b id="rSub" style="font-size:16px;line-height:1.45"></b>
 <p class="note" id="rFrom"></p>
 <div class="body" id="rBody"></div>
 </div>
-<div class="row" style="margin-top:16px">
-<button class="btn ghost" id="refreshBtn">🔄 Refresh</button>
-<button class="btn danger" id="delBtn">🗑 Delete</button>
+<div class="row">
+<button class="btn light" id="refreshBtn">Refresh</button>
+<button class="btn danger" id="delBtn">Delete</button>
 </div>
 </section>
 
 <section class="view" id="view-account">
-<div class="card" style="margin-top:0" id="authOut">
-<h2>👤 Account (optional)</h2>
-<p class="note">Signup kar lo to tumhare saare temp email ek jagah dikhenge, dusre phone se bhi. Bina signup bhi chalega.</p>
+<div class="card" id="authOut">
+<h2>Account</h2>
+<p class="note">Optional hai. Signup kar lo to saare temp email ek jagah dikhenge, dusre phone se bhi. Bina signup bhi chalega.</p>
 <input id="uName" placeholder="Username" autocomplete="username">
 <input id="uPass" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password">
-<div class="row"><button class="btn" id="loginBtn">Login</button><button class="btn ghost" id="signupBtn">Signup</button></div>
+<div class="row"><button class="btn" id="loginBtn">Login</button><button class="btn light" id="signupBtn">Signup</button></div>
 </div>
-<div class="card" style="margin-top:0;display:none" id="authIn">
-<div class="head"><h2>👤 <span id="who"></span></h2><button class="btn ghost" id="logoutBtn" style="min-height:42px;padding:9px 18px">Logout</button></div>
+<div class="card" id="authIn" style="display:none">
+<div class="head"><h2 id="who"></h2><button class="btn light" id="logoutBtn" style="width:auto;min-height:40px;padding:8px 18px">Logout</button></div>
 <p class="note">Mere saare temp email — tap karke kholo:</p>
 <div id="myInboxes"></div>
 </div>
-<p class="note" style="margin-top:16px">Sach: address kuch samay baad naya mail lena band kar sakta hai, par jo mail aa gaya wo archive me hamesha rahega. Sirf apne app ki testing ke liye use karo. Kuch bade service (jaise Meta) ka mail andar se khaali aa sakta hai — wo peeche wali mail service ki seema hai.</p>
+<p class="note">Sach: address kuch samay baad naya mail lena band kar sakta hai, par jo mail aa gaya wo archive me hamesha rahega. Sirf apne app ki testing ke liye use karo. Kuch bade service (jaise Meta) ka mail andar se khaali aa sakta hai — wo peeche wali mail service ki seema hai.</p>
 </section>
 </div>
 
 <nav class="tabs">
-<button data-view="email" class="on"><span class="ic">✉️</span>Email</button>
-<button data-view="inbox"><span class="ic">📥</span>Inbox</button>
-<button data-view="account"><span class="ic">👤</span>Account</button>
+<button data-view="email" class="on">Email</button>
+<button data-view="inbox">Inbox</button>
+<button data-view="account">Account</button>
 </nav>
 <div id="toast"></div>
 <script>
@@ -216,8 +209,6 @@ function showView(name){
   window.scrollTo({top:0});
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
-$("menuBtn").onclick=()=>showView("account");
-$("crownBtn").onclick=()=>toast("Sab free hai, premium nahi hai 👑");
 function showAddr(){ if(cur) $("addr").textContent=cur.address; }
 async function refresh(silent){
   if(!cur) return;
@@ -226,7 +217,7 @@ async function refresh(silent){
     const d = await r.json(); if(!r.ok) throw new Error();
     $("count").textContent = d.mails.length + " mail";
     if(!d.mails.length){
-      $("list").innerHTML='<div class="empty"><span class="big">📭</span>Your inbox is empty<br><span class="note">Waiting for incoming emails</span></div>';
+      $("list").innerHTML='<div class="empty">Your inbox is empty<br>Waiting for incoming emails</div>';
       $("otpBox").innerHTML=""; return;
     }
     $("list").innerHTML = d.mails.map((m,i)=>
@@ -242,8 +233,8 @@ async function refresh(silent){
     });
     const top=d.mails[0];
     $("otpBox").innerHTML = top.otp ?
-      '<div class="otp" id="otpCard"><div class="label">OTP — TAP KARKE COPY KARO</div><div class="code">'+esc(top.otp)+'</div></div>' : "";
-    const oc=$("otpCard"); if(oc) oc.onclick=()=>{ navigator.clipboard.writeText(top.otp); toast("OTP copy ho gaya ✓"); };
+      '<div class="otp" id="otpCard"><div class="label">OTP — tap karke copy karo</div><div class="code">'+esc(top.otp)+'</div></div>' : "";
+    const oc=$("otpCard"); if(oc) oc.onclick=()=>{ navigator.clipboard.writeText(top.otp); toast("OTP copy ho gaya"); };
   }catch(e){ if(!silent) toast("Check nahi ho paya, phir try karo"); }
 }
 async function newInbox(ask){
@@ -253,11 +244,11 @@ async function newInbox(ask){
     const r=await fetch("/api/new",{method:"POST",headers:authHeaders()}); const d=await r.json();
     if(!r.ok) throw new Error();
     cur=d; localStorage.setItem("tm_inbox",JSON.stringify(cur));
-    showAddr(); toast("Naya email taiyaar ✓"); refresh(true); loadMe();
+    showAddr(); toast("Naya email taiyaar"); refresh(true); loadMe();
   }catch(e){ toast("Email nahi bana, phir try karo"); showAddr(); }
 }
 $("changeBtn").onclick=()=>newInbox(true);
-$("copyBtn").onclick=()=>{ if(!cur) return; navigator.clipboard.writeText(cur.address); toast("Email copy ho gaya ✓"); };
+$("copyBtn").onclick=()=>{ if(!cur) return; navigator.clipboard.writeText(cur.address); toast("Email copy ho gaya"); };
 $("refreshBtn").onclick=()=>refresh(false);
 $("delBtn").onclick=async()=>{
   if(!cur || !confirm("Inbox delete kar du? Archive ke mail bhi hat jayenge.")) return;
@@ -276,7 +267,7 @@ async function loadMe(){
     document.querySelectorAll("#myInboxes .mail").forEach(el=>el.onclick=()=>{
       cur={id:el.dataset.id,address:el.dataset.addr};
       localStorage.setItem("tm_inbox",JSON.stringify(cur)); showAddr(); refresh(true);
-      toast("Email khul gaya ✓"); showView("email");
+      toast("Email khul gaya"); showView("email");
     });
   }catch(e){ localStorage.removeItem("tm_token"); }
 }
@@ -286,7 +277,7 @@ async function doAuth(path){
   try{
     const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
     const d=await r.json(); if(!r.ok) throw new Error(d.error||"nahi hua");
-    localStorage.setItem("tm_token",d.token); toast("Ho gaya ✓ "+d.username); loadMe();
+    localStorage.setItem("tm_token",d.token); toast("Ho gaya, "+d.username); loadMe();
   }catch(e){ toast(e.message); }
 }
 $("loginBtn").onclick=()=>doAuth("/api/login");
