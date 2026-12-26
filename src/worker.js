@@ -1,4 +1,4 @@
-// Temp Mail Agent v5 — site + archive
+// Temp Mail Agent v6 — site + archive
 // Inbox GuerrillaMail se banta hai, har mail KV archive me copy hota hai.
 const GM = "https://api.guerrillamail.com/ajax.php";
 
@@ -43,7 +43,42 @@ async function loadInbox(env, id) {
 async function saveInbox(env, id, inbox) {
   await env.ARCHIVE.put("inbox:" + id, JSON.stringify(inbox));
 }
+
+async function maildrop(query) {
+  const r = await fetch("https://api.maildrop.cc/graphql", {
+    method: "POST", headers: { "Content-Type": "application/json", "User-Agent": "Mozilla/5.0" },
+    body: JSON.stringify({ query }), signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error("maildrop " + r.status);
+  return (await r.json()).data;
+}
+async function pollMaildrop(env, id, inbox) {
+  let changed = false;
+  try {
+    const data = await maildrop('query { inbox(mailbox:"' + inbox.mailbox + '") { id headerfrom subject date } }');
+    for (const m of (data.inbox || [])) {
+      const key = "md|" + m.id;
+      const existing = inbox.mails.find(x => x.key === key);
+      if (existing && existing.body) continue;
+      let body = "";
+      try {
+        const full = await maildrop('query { message(mailbox:"' + inbox.mailbox + '", id:"' + m.id + '") { html } }');
+        body = cleanBody(full.message ? full.message.html : "");
+      } catch (e) {}
+      const otp = extractOtp(m.subject, body);
+      if (existing) { if (body) existing.body = body.slice(0, 8000); existing.otp = otp; changed = true; continue; }
+      inbox.mails.unshift({ key, from: m.headerfrom || "", subject: m.subject || "(bina subject)",
+        body: body.slice(0, 8000), otp, at: Date.parse(m.date) || Date.now() });
+      changed = true;
+    }
+    inbox.mails.sort((a, b) => b.at - a.at);
+    inbox.mails = inbox.mails.slice(0, 50);
+  } catch (e) {}
+  if (changed) await saveInbox(env, id, inbox);
+  return inbox;
+}
+
 async function pollInbox(env, id, inbox) {
+  if (inbox.provider === "maildrop") return pollMaildrop(env, id, inbox);
   let changed = false;
   // Purane duplicate saaf karo
   const seen = new Set(); const before = inbox.mails.length;
@@ -277,7 +312,9 @@ async function doAuth(path){
   try{
     const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
     const d=await r.json(); if(!r.ok) throw new Error(d.error||"nahi hua");
-    localStorage.setItem("tm_token",d.token); toast("Ho gaya, "+d.username); loadMe();
+    localStorage.setItem("tm_token",d.token); toast("Ho gaya, "+d.username);
+    if(cur){ try{ await fetch("/api/attach?id="+encodeURIComponent(cur.id),{method:"POST",headers:authHeaders()}); }catch(e){} }
+    loadMe();
   }catch(e){ toast(e.message); }
 }
 $("loginBtn").onclick=()=>doAuth("/api/login");
@@ -333,13 +370,22 @@ export default {
       }
       return json({ username, inboxes });
     }
+
+    if (url.pathname === "/api/attach" && req.method === "POST") {
+      const username = await sessionUser(env, req);
+      if (!username) return json({ error: "login nahi hai" }, 401);
+      const id = url.searchParams.get("id") || "";
+      if (!/^[a-z0-9]{24}$/.test(id) || !(await loadInbox(env, id))) return json({ error: "inbox nahi mila" }, 404);
+      const user = JSON.parse(await env.ARCHIVE.get("user:" + username));
+      if (!user.inboxes.includes(id)) { user.inboxes.unshift(id); user.inboxes = user.inboxes.slice(0, 50);
+        await env.ARCHIVE.put("user:" + username, JSON.stringify(user)); }
+      return json({ ok: true });
+    }
     if (url.pathname === "/api/new" && req.method === "POST") {
       try {
-        let data = await gm({ f: "get_email_address", lang: "en" });
-        const user = "test-" + rand(10);
-        data = await gm({ f: "set_email_user", email_user: user, lang: "en", sid_token: data.sid_token });
+        const mailbox = "test" + rand(12);
         const id = rand(24);
-        const inbox = { address: data.email_addr, sid: data.sid_token, created: Date.now(), mails: [] };
+        const inbox = { provider: "maildrop", mailbox, address: mailbox + "@maildrop.cc", created: Date.now(), mails: [] };
         await saveInbox(env, id, inbox);
         const username = await sessionUser(env, req);
         if (username) {
@@ -363,7 +409,7 @@ export default {
       if (!/^[a-z0-9]{24}$/.test(id)) return json({ error: "galat id" }, 400);
       const inbox = await loadInbox(env, id);
       if (inbox) {
-        try { await gm({ f: "forget_me", email_addr: inbox.address, sid_token: inbox.sid }); } catch (e) {}
+        if (inbox.sid) { try { await gm({ f: "forget_me", email_addr: inbox.address, sid_token: inbox.sid }); } catch (e) {} }
         await env.ARCHIVE.delete("inbox:" + id);
       }
       return json({ ok: true });
