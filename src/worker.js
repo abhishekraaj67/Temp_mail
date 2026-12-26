@@ -1,4 +1,4 @@
-// Temp Mail Agent v2 — site + archive
+// Temp Mail Agent v4 — site + archive
 // Inbox GuerrillaMail se banta hai, har mail KV archive me copy hota hai.
 const GM = "https://api.guerrillamail.com/ajax.php";
 
@@ -79,60 +79,127 @@ async function pollInbox(env, id, inbox) {
   return inbox;
 }
 
+
+// ---- Optional account: username + password, saare inbox ek jagah ----
+async function hashPass(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function sessionUser(env, req) {
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!/^[a-z0-9]{40}$/.test(token)) return null;
+  const raw = await env.ARCHIVE.get("session:" + token);
+  if (!raw) return null;
+  const sess = JSON.parse(raw);
+  if (sess.exp < Date.now()) { await env.ARCHIVE.delete("session:" + token); return null; }
+  return sess.username;
+}
+async function makeSession(env, username) {
+  const token = rand(40);
+  await env.ARCHIVE.put("session:" + token, JSON.stringify({ username, exp: Date.now() + 30 * 864e5 }), { expirationTtl: 30 * 86400 });
+  return token;
+}
+
 const PAGE = `<!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Temp Mail Agent</title>
+<title>Temp Mail</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b0e1a;color:#eef1ff}
-.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:26px;margin:4px 0 2px}.sub{color:#9aa3c7;font-size:14px;margin-bottom:18px;line-height:1.5}
-.card{background:#161b31;border:1px solid #262e52;border-radius:16px;padding:16px;margin-bottom:14px}
-button{background:#ffb020;color:#1a1200;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:800;cursor:pointer;min-height:48px}
-button:active{transform:scale(.98)}button:disabled{opacity:.55}
-button.ghost{background:#232a4d;color:#eef1ff}button.danger{background:#3a1d2b;color:#ffb3c2}
-.addr{font-size:19px;font-weight:800;word-break:break-all;background:#0b0e1a;border:1.5px dashed #ffb020;border-radius:12px;padding:14px;margin:12px 0;line-height:1.4}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1}
-.otp{background:#0f2e1c;border:1.5px solid #2e7d4f;color:#b8ffd2;border-radius:14px;padding:16px;text-align:center;margin:12px 0;cursor:pointer}
-.otp .label{font-size:12px;letter-spacing:2px;opacity:.85}.otp .code{font-size:38px;font-weight:900;letter-spacing:6px}
-.mail{border-top:1px solid #262e52;padding:14px 4px;cursor:pointer}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#232323;color:#fff;padding-bottom:92px}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:24px;margin:0;font-weight:800}
+.iconbtn{width:48px;height:48px;border-radius:50%;background:#333;border:0;color:#fff;font-size:20px;cursor:pointer}
+.env{background:linear-gradient(180deg,#3a3a3a,#2c2c2c);border-radius:28px;padding:0 22px 30px;text-align:center;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.flap{height:150px;margin:0 -22px;background:linear-gradient(180deg,#404040,#363636);
+  clip-path:polygon(0 0,100% 0,100% 42%,50% 100%,0 42%);display:flex;align-items:flex-start;justify-content:center;padding-top:26px}
+.logo{width:76px;height:76px;border-radius:20px;background:linear-gradient(180deg,#63e6a4,#2fbf71);
+  display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 10px 24px rgba(47,191,113,.4)}
+.addr{font-size:clamp(18px,5.4vw,25px);font-weight:800;word-break:break-all;margin:26px 0 8px;line-height:1.35}
+.sub{color:#a8a8a8;font-size:15px;margin-bottom:24px}
+.copybtn{width:100%;background:#3ecf82;color:#fff;border:0;border-radius:18px;padding:18px;font-size:19px;font-weight:800;cursor:pointer;min-height:60px}
+.copybtn:active{transform:scale(.98)}
+.change{display:block;margin:20px auto 0;background:none;border:0;color:#bdbdbd;font-size:18px;font-weight:700;cursor:pointer}
+.otp{background:#12351f;border:1.5px solid #2e7d4f;color:#b8ffd2;border-radius:18px;padding:16px;text-align:center;margin-top:18px;cursor:pointer}
+.otp .label{font-size:12px;letter-spacing:2px}.otp .code{font-size:40px;font-weight:900;letter-spacing:6px}
+.card{background:#2c2c2c;border-radius:22px;padding:18px;margin-top:18px}
+.card h2{margin:0 0 6px;font-size:19px}
+.note{color:#a8a8a8;font-size:14px;line-height:1.6}
+.mail{border-top:1px solid #3d3d3d;padding:15px 2px;cursor:pointer}
 .mail:first-of-type{border-top:0}
-.mail b{display:block;font-size:16px;line-height:1.4}.mail span{color:#9aa3c7;font-size:13px}
-.mail .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffb020;margin-right:8px}
-.body{white-space:pre-wrap;word-break:break-word;background:#0b0e1a;border-radius:12px;padding:14px;font-size:15px;line-height:1.6;margin-top:10px}
-.note{color:#9aa3c7;font-size:13px;line-height:1.6}
-.empty{text-align:center;padding:26px 10px;color:#9aa3c7}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#ffb020;color:#1a1200;
-  padding:12px 22px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
+.mail b{display:block;font-size:16px;line-height:1.4}.mail span{color:#a8a8a8;font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#3ecf82;margin-right:8px}
+.empty{text-align:center;padding:34px 10px;color:#a8a8a8}
+.empty .big{font-size:54px;display:block;margin-bottom:10px}
+.body{white-space:pre-wrap;word-break:break-word;background:#232323;border-radius:14px;padding:14px;font-size:15px;line-height:1.6;margin-top:10px}
+input{width:100%;padding:15px;border-radius:14px;border:1px solid #444;background:#232323;color:#fff;font-size:16px;margin-bottom:12px}
+.row{display:flex;gap:10px}.row button{flex:1}
+.btn{background:#3ecf82;color:#fff;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;min-height:52px}
+.btn.ghost{background:#3a3a3a}.btn.danger{background:#4a2430;color:#ffb3c2}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#1c1c1c;border-top:1px solid #333;display:flex;z-index:8}
+.tabs button{flex:1;background:none;border:0;color:#8a8a8a;padding:12px 0 16px;font-size:14px;font-weight:700;cursor:pointer}
+.tabs button .ic{display:block;font-size:24px;margin-bottom:3px}
+.tabs button.on{color:#fff}
+.view{display:none}.view.on{display:block}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(80px);background:#3ecf82;color:#fff;
+  padding:13px 24px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:9;max-width:92vw;text-align:center}
 #toast.show{transform:translateX(-50%) translateY(0)}
 .head{display:flex;justify-content:space-between;align-items:center}
-.badge{background:#232a4d;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.badge{background:#3a3a3a;border-radius:999px;padding:4px 13px;font-size:13px;font-weight:700}
 </style></head><body><div class="wrap">
-<h1>📧 Temp Mail Agent</h1>
-<div class="sub">Apne app ki testing ke liye temp inbox. Mail archive me save rehta hai, gayab nahi hota.</div>
-<div class="card">
-<button id="newBtn" style="width:100%">➕ Naya Inbox Banao</button>
-<div id="addrBox" style="display:none">
-<div class="addr" id="addr"></div>
+<div class="top"><button class="iconbtn" id="menuBtn">☰</button><h1>Temp Mail</h1><button class="iconbtn" id="crownBtn">👑</button></div>
+
+<section class="view on" id="view-email">
+<div class="env">
+<div class="flap"><div class="logo">✉️</div></div>
+<div class="addr" id="addr">Inbox bana raha hu...</div>
+<div class="sub">Your Temporary Email Address</div>
+<button class="copybtn" id="copyBtn">📋 Copy email</button>
 <div id="otpBox"></div>
-<div class="row">
-<button class="ghost" id="copyBtn">📋 Copy Address</button>
-<button class="ghost" id="refreshBtn">🔄 Inbox Check</button>
 </div>
-<div class="row" style="margin-top:10px"><button class="danger" id="delBtn">🗑 Inbox Band Karo</button></div>
-</div>
-</div>
-<div class="card">
-<div class="head"><b style="font-size:18px">Inbox</b><span class="badge" id="count">0 mail</span></div>
-<div id="list"><div class="empty">Pehle naya inbox banao.</div></div>
+<button class="change" id="changeBtn">🔄 Change</button>
+<p class="note" style="text-align:center;margin-top:22px">Spam aur faltu mail se bacho, asal email saaf rakho.<br>Mail archive me save rehta hai, gayab nahi hota.</p>
+</section>
+
+<section class="view" id="view-inbox">
+<div class="card" style="margin-top:0">
+<div class="head"><h2>INBOX</h2><span class="badge" id="count">0 mail</span></div>
+<div id="list"><div class="empty"><span class="big">📭</span>Your inbox is empty<br><span class="note">Waiting for incoming emails</span></div></div>
 </div>
 <div class="card" id="readCard" style="display:none">
 <b id="rSub" style="font-size:18px;line-height:1.4"></b>
 <p class="note" id="rFrom"></p>
 <div class="body" id="rBody"></div>
 </div>
-<p class="note">Sach: address kuch samay baad naya mail lena band kar sakta hai, par jo mail aa gaya wo archive me hamesha rahega. Sirf apne app ki testing ke liye use karo. Kuch bade service (jaise Meta) ka mail andar se khaali aa sakta hai — wo peeche wali mail service ki seema hai.</p>
+<div class="row" style="margin-top:16px">
+<button class="btn ghost" id="refreshBtn">🔄 Refresh</button>
+<button class="btn danger" id="delBtn">🗑 Delete</button>
 </div>
+</section>
+
+<section class="view" id="view-account">
+<div class="card" style="margin-top:0" id="authOut">
+<h2>👤 Account (optional)</h2>
+<p class="note">Signup kar lo to tumhare saare temp email ek jagah dikhenge, dusre phone se bhi. Bina signup bhi chalega.</p>
+<input id="uName" placeholder="Username" autocomplete="username">
+<input id="uPass" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password">
+<div class="row"><button class="btn" id="loginBtn">Login</button><button class="btn ghost" id="signupBtn">Signup</button></div>
+</div>
+<div class="card" style="margin-top:0;display:none" id="authIn">
+<div class="head"><h2>👤 <span id="who"></span></h2><button class="btn ghost" id="logoutBtn" style="min-height:42px;padding:9px 18px">Logout</button></div>
+<p class="note">Mere saare temp email — tap karke kholo:</p>
+<div id="myInboxes"></div>
+</div>
+<p class="note" style="margin-top:16px">Sach: address kuch samay baad naya mail lena band kar sakta hai, par jo mail aa gaya wo archive me hamesha rahega. Sirf apne app ki testing ke liye use karo. Kuch bade service (jaise Meta) ka mail andar se khaali aa sakta hai — wo peeche wali mail service ki seema hai.</p>
+</section>
+</div>
+
+<nav class="tabs">
+<button data-view="email" class="on"><span class="ic">✉️</span>Email</button>
+<button data-view="inbox"><span class="ic">📥</span>Inbox</button>
+<button data-view="account"><span class="ic">👤</span>Account</button>
+</nav>
 <div id="toast"></div>
 <script>
 let cur = JSON.parse(localStorage.getItem("tm_inbox") || "null");
@@ -140,57 +207,96 @@ let readKeys = JSON.parse(localStorage.getItem("tm_read") || "[]");
 const $ = id => document.getElementById(id);
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),2200); }
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-function showAddr(){ if(!cur) return; $("addrBox").style.display="block"; $("addr").textContent=cur.address; }
+function authHeaders(){ const t=localStorage.getItem("tm_token"); return t?{"Authorization":"Bearer "+t}:{}; }
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on", v.id==="view-"+name));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.view===name));
+  if(name==="inbox") refresh(true);
+  if(name==="account") loadMe();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+$("menuBtn").onclick=()=>showView("account");
+$("crownBtn").onclick=()=>toast("Sab free hai, premium nahi hai 👑");
+function showAddr(){ if(cur) $("addr").textContent=cur.address; }
 async function refresh(silent){
   if(!cur) return;
-  if(!silent) $("refreshBtn").textContent="Check kar raha hu...";
   try{
     const r = await fetch("/api/inbox?id="+encodeURIComponent(cur.id));
-    const d = await r.json();
-    if(!r.ok) throw new Error(d.error||"error");
+    const d = await r.json(); if(!r.ok) throw new Error();
     $("count").textContent = d.mails.length + " mail";
     if(!d.mails.length){
-      $("list").innerHTML='<div class="empty">📭 Abhi koi mail nahi aaya.<br>Mail bhejo, 30 second me khud check hoga.</div>';
+      $("list").innerHTML='<div class="empty"><span class="big">📭</span>Your inbox is empty<br><span class="note">Waiting for incoming emails</span></div>';
       $("otpBox").innerHTML=""; return;
     }
     $("list").innerHTML = d.mails.map((m,i)=>
       '<div class="mail" data-i="'+i+'"><b>'+(readKeys.includes(m.key)?"":'<span class="dot"></span>')+esc(m.subject)+'</b>'+
       '<span>'+esc(m.from)+' · '+new Date(m.at).toLocaleString("hi-IN")+'</span></div>').join("");
-    document.querySelectorAll(".mail").forEach(el=>el.onclick=()=>{
+    document.querySelectorAll("#list .mail").forEach(el=>el.onclick=()=>{
       const m=d.mails[+el.dataset.i];
       if(!readKeys.includes(m.key)){ readKeys.push(m.key); localStorage.setItem("tm_read",JSON.stringify(readKeys)); }
       $("readCard").style.display="block"; $("rSub").textContent=m.subject;
       $("rFrom").textContent=m.from+" · "+new Date(m.at).toLocaleString("hi-IN");
       $("rBody").textContent=m.body||"(Is mail ka andar wala hissa mail service ne nahi diya. Subject upar hai.)";
-      $("readCard").scrollIntoView({behavior:"smooth"});
-      refresh(true);
+      $("readCard").scrollIntoView({behavior:"smooth"}); refresh(true);
     });
-    const top = d.mails[0];
+    const top=d.mails[0];
     $("otpBox").innerHTML = top.otp ?
       '<div class="otp" id="otpCard"><div class="label">OTP — TAP KARKE COPY KARO</div><div class="code">'+esc(top.otp)+'</div></div>' : "";
     const oc=$("otpCard"); if(oc) oc.onclick=()=>{ navigator.clipboard.writeText(top.otp); toast("OTP copy ho gaya ✓"); };
   }catch(e){ if(!silent) toast("Check nahi ho paya, phir try karo"); }
-  finally{ $("refreshBtn").textContent="🔄 Inbox Check"; }
 }
-$("newBtn").onclick = async ()=>{
-  if(cur && !confirm("Naya inbox banane se purana address badal jayega. Pakka?")) return;
-  $("newBtn").disabled=true; $("newBtn").textContent="Bana raha hu...";
+async function newInbox(ask){
+  if(ask && cur && !confirm("Naya email banane se purana address badal jayega. Pakka?")) return;
+  $("addr").textContent="Bana raha hu...";
   try{
-    const r = await fetch("/api/new",{method:"POST"}); const d = await r.json();
+    const r=await fetch("/api/new",{method:"POST",headers:authHeaders()}); const d=await r.json();
     if(!r.ok) throw new Error();
-    cur = d; localStorage.setItem("tm_inbox", JSON.stringify(cur));
-    showAddr(); toast("Naya inbox taiyaar ✓"); refresh(true);
-  }catch(e){ toast("Inbox nahi bana, phir try karo"); }
-  finally{ $("newBtn").disabled=false; $("newBtn").textContent="➕ Naya Inbox Banao"; }
-};
-$("copyBtn").onclick = ()=>{ navigator.clipboard.writeText(cur.address); toast("Address copy ho gaya ✓"); };
-$("refreshBtn").onclick = ()=>refresh(false);
-$("delBtn").onclick = async ()=>{
-  if(!confirm("Inbox band kar du? Archive ke mail bhi hat jayenge.")) return;
+    cur=d; localStorage.setItem("tm_inbox",JSON.stringify(cur));
+    showAddr(); toast("Naya email taiyaar ✓"); refresh(true); loadMe();
+  }catch(e){ toast("Email nahi bana, phir try karo"); showAddr(); }
+}
+$("changeBtn").onclick=()=>newInbox(true);
+$("copyBtn").onclick=()=>{ if(!cur) return; navigator.clipboard.writeText(cur.address); toast("Email copy ho gaya ✓"); };
+$("refreshBtn").onclick=()=>refresh(false);
+$("delBtn").onclick=async()=>{
+  if(!cur || !confirm("Inbox delete kar du? Archive ke mail bhi hat jayenge.")) return;
   await fetch("/api/delete?id="+encodeURIComponent(cur.id),{method:"POST"});
-  cur=null; localStorage.removeItem("tm_inbox"); location.reload();
+  cur=null; localStorage.removeItem("tm_inbox"); toast("Delete ho gaya"); newInbox(false);
 };
-showAddr(); if(cur) refresh(true);
+async function loadMe(){
+  const t=localStorage.getItem("tm_token"); if(!t) return;
+  try{
+    const r=await fetch("/api/me",{headers:authHeaders()}); const d=await r.json();
+    if(!r.ok) throw new Error();
+    $("authOut").style.display="none"; $("authIn").style.display="block"; $("who").textContent=d.username;
+    $("myInboxes").innerHTML = d.inboxes.length ? d.inboxes.map(x=>
+      '<div class="mail" data-id="'+x.id+'" data-addr="'+esc(x.address)+'"><b>'+esc(x.address)+'</b><span>'+x.mails+' mail · '+new Date(x.created).toLocaleDateString("hi-IN")+'</span></div>').join("")
+      : '<p class="note">Abhi koi email nahi. Email tab se Change dabao, yahi jud jayega.</p>';
+    document.querySelectorAll("#myInboxes .mail").forEach(el=>el.onclick=()=>{
+      cur={id:el.dataset.id,address:el.dataset.addr};
+      localStorage.setItem("tm_inbox",JSON.stringify(cur)); showAddr(); refresh(true);
+      toast("Email khul gaya ✓"); showView("email");
+    });
+  }catch(e){ localStorage.removeItem("tm_token"); }
+}
+async function doAuth(path){
+  const username=$("uName").value.trim(), password=$("uPass").value;
+  if(!username||!password){ toast("Username aur password dono bharo"); return; }
+  try{
+    const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.error||"nahi hua");
+    localStorage.setItem("tm_token",d.token); toast("Ho gaya ✓ "+d.username); loadMe();
+  }catch(e){ toast(e.message); }
+}
+$("loginBtn").onclick=()=>doAuth("/api/login");
+$("signupBtn").onclick=()=>doAuth("/api/signup");
+$("logoutBtn").onclick=async()=>{
+  await fetch("/api/logout",{method:"POST",headers:authHeaders()});
+  localStorage.removeItem("tm_token"); location.reload();
+};
+if(cur){ showAddr(); refresh(true); } else newInbox(false);
+loadMe();
 setInterval(()=>{ if(cur && !document.hidden) refresh(true); }, 30000);
 </script></body></html>`;
 
@@ -200,6 +306,42 @@ export default {
     if (url.pathname === "/") {
       return new Response(PAGE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     }
+
+    if ((url.pathname === "/api/signup" || url.pathname === "/api/login") && req.method === "POST") {
+      let body; try { body = await req.json(); } catch (e) { return json({ error: "galat data" }, 400); }
+      const username = String(body.username || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) return json({ error: "Username 3-24 akshar, sirf a-z 0-9 _" }, 400);
+      if (password.length < 6) return json({ error: "Password kam se kam 6 akshar" }, 400);
+      const raw = await env.ARCHIVE.get("user:" + username);
+      if (url.pathname === "/api/signup") {
+        if (raw) return json({ error: "Ye username pehle se hai, login karo" }, 409);
+        const salt = rand(16);
+        const user = { username, salt, hash: await hashPass(password, salt), inboxes: [], created: Date.now() };
+        await env.ARCHIVE.put("user:" + username, JSON.stringify(user));
+        return json({ username, token: await makeSession(env, username) });
+      }
+      if (!raw) return json({ error: "Username ya password galat" }, 401);
+      const user = JSON.parse(raw);
+      if (await hashPass(password, user.salt) !== user.hash) return json({ error: "Username ya password galat" }, 401);
+      return json({ username, token: await makeSession(env, username) });
+    }
+    if (url.pathname === "/api/logout" && req.method === "POST") {
+      const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      if (/^[a-z0-9]{40}$/.test(token)) await env.ARCHIVE.delete("session:" + token);
+      return json({ ok: true });
+    }
+    if (url.pathname === "/api/me") {
+      const username = await sessionUser(env, req);
+      if (!username) return json({ error: "login nahi hai" }, 401);
+      const user = JSON.parse(await env.ARCHIVE.get("user:" + username));
+      const inboxes = [];
+      for (const id of user.inboxes) {
+        const inbox = await loadInbox(env, id);
+        if (inbox) inboxes.push({ id, address: inbox.address, mails: inbox.mails.length, created: inbox.created });
+      }
+      return json({ username, inboxes });
+    }
     if (url.pathname === "/api/new" && req.method === "POST") {
       try {
         let data = await gm({ f: "get_email_address", lang: "en" });
@@ -208,6 +350,12 @@ export default {
         const id = rand(24);
         const inbox = { address: data.email_addr, sid: data.sid_token, created: Date.now(), mails: [] };
         await saveInbox(env, id, inbox);
+        const username = await sessionUser(env, req);
+        if (username) {
+          const user = JSON.parse(await env.ARCHIVE.get("user:" + username));
+          user.inboxes.unshift(id); user.inboxes = user.inboxes.slice(0, 50);
+          await env.ARCHIVE.put("user:" + username, JSON.stringify(user));
+        }
         return json({ id, address: inbox.address });
       } catch (e) { return json({ error: "inbox nahi bana" }, 502); }
     }
