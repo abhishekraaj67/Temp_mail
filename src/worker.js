@@ -31,24 +31,33 @@ async function saveInbox(env, id, inbox) {
 async function pollInbox(env, id, inbox) {
   try {
     const data = await gm({ f: "check_email", seq: 0, sid_token: inbox.sid });
+    if (data.sid_token && data.sid_token !== inbox.sid) { inbox.sid = data.sid_token; changedSid = true; }
     const list = data.list || [];
-    let changed = false;
+    let changed = false; let changedSid = false;
     for (const m of list) {
       if (m.mail_from === "no-reply@guerrillamail.com") continue;
       const key = m.mail_from + "|" + m.mail_subject + "|" + m.mail_timestamp;
-      if (inbox.mails.some(x => x.key === key)) continue;
-      let body = "";
+      const existing = inbox.mails.find(x => x.key === key);
+      if (existing && existing.body) continue;
+      let body = ""; let dbg = "";
       try {
         const full = await gm({ f: "fetch_email", email_id: m.mail_id, sid_token: inbox.sid });
-        body = (full.mail_body || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      } catch (e) {}
+        if (full.sid_token) inbox.sid = full.sid_token;
+        dbg = "raw:" + (full.mail_body || "").length + " excerpt:" + (m.mail_excerpt || "").length;
+        body = (full.mail_body || full.mail_excerpt || m.mail_excerpt || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      } catch (e) { dbg = "error:" + String(e).slice(0, 80); }
+      if (existing) {
+        existing.dbg = dbg; changed = true;
+        if (body) existing.body = body.slice(0, 8000);
+        continue;
+      }
       inbox.mails.unshift({
         key, from: m.mail_from, subject: m.mail_subject || "(bina subject)",
-        body: body.slice(0, 8000), at: Date.now()
+        body: body.slice(0, 8000), dbg, at: Date.now()
       });
       changed = true;
     }
-    if (changed) await saveInbox(env, id, inbox);
+    if (changed || changedSid) await saveInbox(env, id, inbox);
   } catch (e) {}
   return inbox;
 }
